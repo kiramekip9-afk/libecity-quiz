@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>リベシティ お金クイズ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+    background: #f5f7f0;
+    background-image: radial-gradient(#c8d8b0 1px, transparent 1px);
+    background-size: 20px 20px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .container { max-width: 600px; width: 100%; }
+
+  /* START SCREEN */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .lion { font-size: 64px; text-align: center; margin-bottom: 8px; }
+  h1 { text-align: center; color: #2d6a2d; font-size: 28px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #555; font-size: 14px; margin-bottom: 28px; }
+
+  .section-label {
+    font-size: 13px; font-weight: bold; color: #444;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+
+  .time-btns { display: flex; gap: 10px; margin-bottom: 24px; }
+  .time-btn {
+    flex: 1; padding: 14px; border: 2px solid #ddd; border-radius: 12px;
+    background: white; font-size: 16px; font-weight: bold; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .time-btn.selected { border-color: #2d6a2d; background: #e8f5e8; color: #2d6a2d; }
+  .time-btn:hover { border-color: #2d6a2d; }
+
+  .level-btns { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+  .level-btn {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px; border: 2px solid #d4edcc; border-radius: 14px;
+    background: #edf7e6; cursor: pointer; transition: all 0.2s;
+  }
+  .level-btn.selected { border-color: #2d6a2d; background: #d4edcc; }
+  .level-btn:hover { border-color: #2d6a2d; }
+  .level-icon { font-size: 28px; }
+  .level-info { flex: 1; }
+  .level-name { font-size: 17px; font-weight: bold; color: #222; }
+  .level-desc { font-size: 12px; color: #666; margin-top: 2px; }
+  .level-badge {
+    padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;
+  }
+  .badge-easy { background: #d4edcc; color: #2d6a2d; }
+  .badge-normal { background: #fef3cd; color: #856404; }
+  .badge-hard { background: #fde0d0; color: #c0440a; }
+
+  .start-btn {
+    width: 100%; padding: 18px; background: #2d6a2d; color: white;
+    border: none; border-radius: 14px; font-size: 18px; font-weight: bold;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .start-btn:hover { background: #1e4e1e; }
+  .start-btn:disabled { background: #aaa; cursor: default; }
+
+  /* QUIZ SCREEN */
+  .quiz-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px;
+  }
+  .progress-text { font-size: 13px; color: #555; font-weight: bold; }
+  .timer-circle {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 4px solid #2d6a2d; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; font-weight: bold; color: #2d6a2d;
+    transition: border-color 0.3s, color 0.3s;
+  }
+  .timer-circle.danger { border-color: #e53935; color: #e53935; }
+
+  .progress-bar-wrap {
+    background: #ddd; border-radius: 10px; height: 8px; margin-bottom: 24px;
+  }
+  .progress-bar {
+    background: #2d6a2d; height: 8px; border-radius: 10px; transition: width 0.4s;
+  }
+
+  .question-card {
+    background: white; border-radius: 18px; padding: 24px;
+    margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    font-size: 18px; font-weight: bold; color: #222; line-height: 1.6;
+    min-height: 100px; display: flex; align-items: center; justify-content: center;
+    text-align: center;
+  }
+
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn {
+    padding: 16px 20px; border: 2px solid #ddd; border-radius: 12px;
+    background: white; font-size: 15px; cursor: pointer; text-align: left;
+    transition: all 0.2s; color: #222;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: #2d6a2d; background: #edf7e6; }
+  .choice-btn.correct { border-color: #2d6a2d; background: #d4edcc; color: #2d6a2d; font-weight: bold; }
+  .choice-btn.wrong { border-color: #e53935; background: #fde8e8; color: #e53935; }
+  .choice-btn:disabled { cursor: default; }
+
+  .feedback {
+    text-align: center; font-size: 20px; font-weight: bold;
+    margin: 12px 0; min-height: 30px;
+  }
+  .feedback.correct { color: #2d6a2d; }
+  .feedback.wrong { color: #e53935; }
+
+  .explanation {
+    background: #f0f8ee; border-left: 4px solid #2d6a2d;
+    border-radius: 8px; padding: 12px 16px; font-size: 13px; color: #444;
+    margin-bottom: 12px; display: none;
+  }
+
+  .next-btn {
+    width: 100%; padding: 14px; background: #2d6a2d; color: white;
+    border: none; border-radius: 12px; font-size: 16px; font-weight: bold;
+    cursor: pointer; display: none;
+  }
+  .next-btn:hover { background: #1e4e1e; }
+
+  /* RESULT SCREEN */
+  .result-card {
+    background: white; border-radius: 20px; padding: 32px 24px;
+    text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  .result-emoji { font-size: 64px; margin-bottom: 12px; }
+  .result-title { font-size: 22px; font-weight: bold; color: #2d6a2d; margin-bottom: 8px; }
+  .result-score { font-size: 48px; font-weight: bold; color: #222; margin: 12px 0; }
+  .result-score span { font-size: 20px; color: #666; }
+  .result-msg { font-size: 14px; color: #555; margin-top: 8px; }
+
+  .result-detail {
+    display: flex; justify-content: space-around;
+    background: #f5f7f0; border-radius: 14px; padding: 16px;
+    margin-top: 20px;
+  }
+  .detail-item { text-align: center; }
+  .detail-num { font-size: 24px; font-weight: bold; color: #222; }
+  .detail-label { font-size: 12px; color: #666; margin-top: 4px; }
+
+  .retry-btn {
+    width: 100%; padding: 16px; background: #2d6a2d; color: white;
+    border: none; border-radius: 14px; font-size: 17px; font-weight: bold;
+    cursor: pointer; margin-bottom: 10px;
+  }
+  .retry-btn:hover { background: #1e4e1e; }
+  .home-btn {
+    width: 100%; padding: 14px; background: white; color: #2d6a2d;
+    border: 2px solid #2d6a2d; border-radius: 14px; font-size: 16px;
+    font-weight: bold; cursor: pointer;
+  }
+  .home-btn:hover { background: #edf7e6; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- START SCREEN -->
+  <div class="screen active" id="startScreen">
+    <div class="lion">🦁</div>
+    <h1>リベシティ お金クイズ</h1>
+    <p class="subtitle">学長・お金・リベシティの知識を試そう！</p>
+
+    <div class="section-label">⏱ 制限時間を選んでね</div>
+    <div class="time-btns">
+      <button class="time-btn" onclick="selectTime(10)">10秒</button>
+      <button class="time-btn selected" onclick="selectTime(20)">20秒</button>
+      <button class="time-btn" onclick="selectTime(30)">30秒</button>
+    </div>
+
+    <div class="section-label">🎯 レベルを選んでね</div>
+    <div class="level-btns">
+      <div class="level-btn" onclick="selectLevel('easy')">
+        <div class="level-icon">🌱</div>
+        <div class="level-info">
+          <div class="level-name">初級</div>
+          <div class="level-desc">お金の基本・FIRE入門</div>
+        </div>
+        <span class="level-badge badge-easy">かんたん</span>
+      </div>
+      <div class="level-btn" onclick="selectLevel('normal')">
+        <div class="level-icon">📈</div>
+        <div class="level-info">
+          <div class="level-name">中級</div>
+          <div class="level-desc">投資・学長の名言・リベシティ</div>
+        </div>
+        <span class="level-badge badge-normal">ふつう</span>
+      </div>
+      <div class="level-btn" onclick="selectLevel('hard')">
+        <div class="level-icon">🔥</div>
+        <div class="level-info">
+          <div class="level-name">上級</div>
+          <div class="level-desc">節税・学長語録マニア向け</div>
+        </div>
+        <span class="level-badge badge-hard">むずかしい</span>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBtn" onclick="startQuiz()" disabled>
+      レベルを選んでスタート！
+    </button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="screen" id="quizScreen">
+    <div class="quiz-header">
+      <div class="progress-text" id="progressText">1 / 10</div>
+      <div class="timer-circle" id="timerCircle">20</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="question-card" id="questionCard"></div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="explanation" id="explanation"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">次の問題へ →</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="resultScreen">
+    <div class="result-card">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-score">
+        <span id="scoreNum">0</span><span> / 10問</span>
+      </div>
+      <div class="result-msg" id="resultMsg"></div>
+      <div class="result-detail">
+        <div class="detail-item">
+          <div class="detail-num" id="correctCount">0</div>
+          <div class="detail-label">正解</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-num" id="wrongCount">0</div>
+          <div class="detail-label">不正解</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-num" id="accuracyRate">0%</div>
+          <div class="detail-label">正答率</div>
+        </div>
+      </div>
+    </div>
+    <button class="retry-btn" onclick="retryQuiz()">🔄 もう一度チャレンジ</button>
+    <button class="home-btn" onclick="goHome()">🏠 トップに戻る</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = {
+  easy: [
+    { q: "FIREとは何の略？", choices: ["Financial Independence, Retire Early", "Free Income, Rich Economy", "Fast Investment, Real Estate", "Fixed Income, Reliable Earning"], answer: 0, exp: "Financial Independence（経済的自立）＋ Retire Early（早期退職）の略です。" },
+    { q: "複利の効果をたとえたことわざは？", choices: ["雪だるま式に増える", "急がば回れ", "塵も積もれば山となる", "一石二鳥"], answer: 0, exp: "利益がさらに利益を生む「複利」は雪だるまが転がるほど大きくなることに例えられます。" },
+    { q: "NISAとは？", choices: ["少額投資非課税制度", "国民投資貯蓄制度", "株式優遇税制度", "長期投資支援制度"], answer: 0, exp: "NISA口座で運用した利益は税金がかかりません（通常は約20%の税金が必要）。" },
+    { q: "生活防衛費の目安は？", choices: ["生活費の3〜6ヶ月分", "生活費の1ヶ月分", "年収の10%", "50万円固定"], answer: 0, exp: "突然の失業や病気に備え、生活費の3〜6ヶ月分を現金で確保しておくのが基本です。" },
+    { q: "先取り貯蓄とは？", choices: ["給料が入ったらすぐ貯蓄に回す方法", "月末に余った分を貯蓄する方法", "ボーナスだけを貯蓄する方法", "年に一度まとめて貯蓄する方法"], answer: 0, exp: "収入が入ったタイミングで先に貯蓄分を別口座に移すことで、確実に貯蓄できます。" },
+    { q: "インデックス投資とは？", choices: ["市場全体に分散投資する方法", "個別株を集中して買う方法", "不動産だけに投資する方法", "銀行預金を増やす方法"], answer: 0, exp: "日経平均やS&P500などの指数に連動するファンドで、低コストで分散投資できます。" },
+    { q: "iDeCoの最大のメリットは？", choices: ["掛金が全額所得控除になる", "元本が保証される", "いつでも引き出せる", "運用益に税金がかかる"], answer: 0, exp: "iDeCoの掛金は全額が所得控除の対象になり、節税効果が高いのが特徴です。" },
+    { q: "72の法則とは？", choices: ["72を利回りで割ると資産が2倍になる年数がわかる", "72万円から投資を始めるべきという法則", "72歳までにFIREを目指す法則", "72銘柄に分散投資する法則"], answer: 0, exp: "例えば年利6%なら72÷6＝12年で資産が2倍になると計算できます。" },
+    { q: "ドルコスト平均法の特徴は？", choices: ["定期的に一定額を購入することで平均取得単価を下げやすい", "毎回同じ株数を購入する方法", "株価が下がったときだけ購入する方法", "外貨建てでのみ使える投資法"], answer: 0, exp: "価格に関わらず一定金額を積み立てることで、高値づかみのリスクを減らせます。" },
+    { q: "4%ルールとは？", choices: ["資産の4%以内で生活すれば資産が尽きないという目安", "利回り4%以上でないと投資すべきでないというルール", "資産の4%を毎年税金として払うルール", "収入の4%を投資に回すルール"], answer: 0, exp: "米国の研究から、資産の4%以内の生活費であれば30年以上資産が続くとされています。" },
+  ],
+  normal: [
+    { q: "リベシティの学長の名前は？", choices: ["両学長", "山田学長", "リベ学長", "金森学長"], answer: 0, exp: "両学長（りょうがくちょう）はYouTubeチャンネル「リベラルアーツ大学」の運営者です。" },
+    { q: "「お金の大学」の著者は？", choices: ["両学長", "本田健", "ロバート・キヨサキ", "橘玲"], answer: 0, exp: "両学長著「お金の大学」はお金の基本を5つの力で解説したベストセラーです。" },
+    { q: "S&P500とは？", choices: ["米国主要500社の株価指数", "日本の500社の株価指数", "世界500社の債券指数", "欧州500社の不動産指数"], answer: 0, exp: "米国を代表する500社で構成される株価指数で、長期投資の定番です。" },
+    { q: "リベシティのマスコットキャラクターは？", choices: ["ライオン", "トラ", "クマ", "ウサギ"], answer: 0, exp: "リベシティのシンボルはライオンです。勇気・自由・強さを表しています。" },
+    { q: "「オルカン」の正式名称は？", choices: ["eMAXIS Slim 全世界株式（オール・カントリー）", "オールカントリー株式ファンド", "グローバル・バランス・ファンド", "ワールド・インデックス・ファンド"], answer: 0, exp: "三菱UFJアセットマネジメントが運用する全世界株式インデックスファンドです。" },
+    { q: "複利で年6%運用すると約何年で資産は2倍になる？", choices: ["12年", "6年", "24年", "18年"], answer: 0, exp: "72の法則：72÷6＝12年で2倍になります。" },
+    { q: "ETFとは？", choices: ["取引所で売買できる投資信託", "外貨建て定期預金", "元本保証の金融商品", "企業間の取引契約"], answer: 0, exp: "Exchange Traded Fund（上場投資信託）の略。株式のようにリアルタイムで売買できます。" },
+    { q: "両学長が提唱する「お金の5つの力」に含まれないのは？", choices: ["借りる力", "稼ぐ力", "貯める力", "増やす力"], answer: 0, exp: "5つの力は「稼ぐ・貯める・増やす・守る・使う」です。「借りる力」は含まれません。" },
+    { q: "リベシティが大切にしている概念「自由」とは？", choices: ["時間・場所・お金・人間関係の自由", "仕事をしない自由", "税金を払わない自由", "好きなものを買う自由"], answer: 0, exp: "リベシティでは時間・場所・お金・人間関係の4つの自由を大切にしています。" },
+    { q: "インデックスファンドとアクティブファンド、長期で成績が良いのは？", choices: ["インデックスファンドの方が多くの場合勝る", "アクティブファンドが常に勝る", "どちらも同じ", "短期はアクティブ・長期はインデックス"], answer: 0, exp: "長期では約8割のアクティブファンドがインデックスファンドに負けるというデータがあります。" },
+  ],
+  hard: [
+    { q: "ふるさと納税の自己負担額は原則いくら？", choices: ["2,000円", "5,000円", "10,000円", "無料"], answer: 0, exp: "ふるさと納税は自己負担2,000円で返礼品を受け取り、残りが税控除されます。" },
+    { q: "医療費控除が適用される年間医療費の原則は？", choices: ["10万円超（または所得の5%超）", "5万円超", "20万円超", "1万円超"], answer: 0, exp: "年間の医療費が10万円を超えた分（所得が200万円未満は所得の5%）が控除対象です。" },
+    { q: "給与所得者が確定申告が必要になる副業収入の目安は？", choices: ["年間20万円超", "年間10万円超", "年間50万円超", "1円でも副業があれば"], answer: 0, exp: "給与所得者は副業収入（所得）が年間20万円を超えると確定申告が必要です。" },
+    { q: "青色申告の最大特別控除額は？", choices: ["65万円", "10万円", "38万円", "100万円"], answer: 0, exp: "e-Taxで申告・複式簿記を使った場合、青色申告特別控除として最大65万円を所得から引けます。" },
+    { q: "小規模企業共済の掛金の上限は月いくら？", choices: ["7万円", "3万円", "5万円", "10万円"], answer: 0, exp: "小規模企業共済は月1,000円〜7万円まで積み立てでき、全額が所得控除になります。" },
+    { q: "iDeCoの掛金は何控除として使える？", choices: ["小規模企業共済等掛金控除", "生命保険料控除", "社会保険料控除", "医療費控除"], answer: 0, exp: "iDeCoの掛金は「小規模企業共済等掛金控除」として全額所得控除になります。" },
+    { q: "住宅ローン控除（住宅借入金等特別控除）は何から引かれる？", choices: ["所得税・住民税", "固定資産税", "相続税", "消費税"], answer: 0, exp: "住宅ローン控除は所得税から直接引かれる「税額控除」です。所得控除より節税効果が大きいです。" },
+    { q: "法人化のメリットとして正しいのは？", choices: ["役員報酬を経費にできる", "消費税が永久に免除される", "法人税は個人の所得税より常に低い", "社会保険に加入しなくていい"], answer: 0, exp: "法人では役員（自分）への報酬を経費として計上でき、所得分散による節税が可能です。" },
+    { q: "「損益通算」とは？", choices: ["投資の損失と利益を合算して税金を計算すること", "損失を翌年に繰り越すこと", "不動産と株式の利益を合算すること", "副業の赤字を給与所得と合算すること"], answer: 0, exp: "同じ区分の利益と損失を合算することで、課税所得を減らすことができます。" },
+    { q: "特定口座（源泉徴収あり）の最大のメリットは？", choices: ["確定申告が不要になる", "利益に税金がかからない", "損失を繰り越せない", "外国株が買えない"], answer: 0, exp: "特定口座（源泉徴収あり）では証券会社が自動的に税金を納めるため確定申告が不要です。" },
+  ]
+};
+
+let selectedTime = 20;
+let selectedLevel = null;
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let timer = null;
+let timeLeft = 20;
+let answered = false;
+
+function selectTime(t) {
+  selectedTime = t;
+  document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('selected'));
+  event.target.classList.add('selected');
+}
+
+function selectLevel(level) {
+  selectedLevel = level;
+  document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  const btn = document.getElementById('startBtn');
+  btn.disabled = false;
+  btn.textContent = 'スタート！🚀';
+}
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function startQuiz() {
+  currentQuestions = shuffle(QUESTIONS[selectedLevel]).slice(0, 10);
+  currentIndex = 0;
+  score = 0;
+  showScreen('quizScreen');
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = currentQuestions[currentIndex];
+  document.getElementById('progressText').textContent = `${currentIndex + 1} / ${currentQuestions.length}`;
+  document.getElementById('progressBar').style.width = `${(currentIndex / currentQuestions.length) * 100}%`;
+  document.getElementById('questionCard').textContent = q.q;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('explanation').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  const shuffledChoices = shuffle(q.choices.map((c, i) => ({ text: c, isCorrect: i === q.answer })));
+  shuffledChoices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice.text;
+    btn.onclick = () => selectAnswer(btn, choice.isCorrect, q.exp);
+    choicesEl.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timer);
+  timeLeft = selectedTime;
+  updateTimerDisplay();
+  timer = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      if (!answered) timeUp();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timerCircle');
+  el.textContent = timeLeft;
+  el.className = timeLeft <= 5 ? 'timer-circle danger' : 'timer-circle';
+}
+
+function timeUp() {
+  answered = true;
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById('feedback');
+  fb.textContent = '⏰ 時間切れ！';
+  fb.className = 'feedback wrong';
+  const q = currentQuestions[currentIndex];
+  document.getElementById('explanation').textContent = `✅ 正解：${q.choices[q.answer]}　${q.exp}`;
+  document.getElementById('explanation').style.display = 'block';
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function selectAnswer(btn, isCorrect, exp) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    btn.classList.add('correct');
+    fb.textContent = '🎉 正解！';
+    fb.className = 'feedback correct';
+    score++;
+  } else {
+    btn.classList.add('wrong');
+    fb.textContent = '❌ 不正解…';
+    fb.className = 'feedback wrong';
+    document.querySelectorAll('.choice-btn').forEach(b => {
+      if (b.textContent === currentQuestions[currentIndex].choices[currentQuestions[currentIndex].answer]) {
+        b.classList.add('correct');
+      }
+    });
+  }
+  document.getElementById('explanation').textContent = `💡 ${exp}`;
+  document.getElementById('explanation').style.display = 'block';
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= currentQuestions.length) {
+    showResult();
+  } else {
+    showQuestion();
+  }
+}
+
+function showResult() {
+  showScreen('resultScreen');
+  const total = currentQuestions.length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('correctCount').textContent = score;
+  document.getElementById('wrongCount').textContent = total - score;
+  document.getElementById('accuracyRate').textContent = pct + '%';
+
+  let emoji, title, msg;
+  if (pct >= 90) { emoji = '🏆'; title = '完璧！リベシティマスター！'; msg = '素晴らしい！学長も認める実力です！'; }
+  else if (pct >= 70) { emoji = '🌟'; title = 'すごい！かなりの実力！'; msg = 'あと少しで満点！引き続き学びを続けよう！'; }
+  else if (pct >= 50) { emoji = '📚'; title = 'なかなかやるね！'; msg = 'もう少し勉強すれば上位に入れる！'; }
+  else { emoji = '🌱'; title = 'これから伸びる！'; msg = 'お金の勉強を続けていこう！リベシティで学ぼう！'; }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+}
+
+function retryQuiz() {
+  startQuiz();
+}
+
+function goHome() {
+  showScreen('startScreen');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>
